@@ -3,21 +3,9 @@ import type { VbMatrixConfig } from '../../src/config/index.js';
 import type { VbMatrixClient } from '../../src/core/client.js';
 import { runRawVbanText } from '../../src/tools/rawVbanText.js';
 import { RawVbanTextSchema } from '../../src/tools/schemas.js';
+import { matrixConfig } from '../fixtures/matrix.js';
 
-const config: VbMatrixConfig = {
-  host: '127.0.0.1',
-  port: 6980,
-  streamName: 'Command1',
-  timeoutMs: 2000,
-  logLevel: 'error',
-  writes: {
-    allow: true,
-    allowAllSuids: true,
-    allowedSuids: [],
-    allowDestructive: true,
-  },
-  rawCommands: { disabled: false },
-};
+const config = matrixConfig();
 
 function fakeClient(overrides: Partial<VbMatrixConfig['rawCommands']> = {}) {
   const send = vi.fn<(command: string) => Promise<void>>().mockResolvedValue(undefined);

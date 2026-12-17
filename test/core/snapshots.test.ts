@@ -7,27 +7,25 @@ import {
   planSnapshotRestore,
   summarizeSnapshotDiff,
 } from '../../src/core/snapshots.js';
+import { matrixPoint } from '../fixtures/matrix.js';
 
-const targetA = {
-  inputSuid: 'VASIO8',
-  inputChannel: 1,
-  outputSuid: 'ASIO128',
-  outputChannel: 2,
-};
+const targetA = matrixPoint(1, 2);
 
-const targetB = {
-  inputSuid: 'VASIO8',
-  inputChannel: 2,
-  outputSuid: 'ASIO128',
-  outputChannel: 2,
-};
+const targetB = matrixPoint(2, 2);
 
-const targetC = {
-  inputSuid: 'VASIO8',
-  inputChannel: 3,
-  outputSuid: 'ASIO128',
-  outputChannel: 2,
-};
+const targetC = matrixPoint(3, 2);
+
+function restoreSnapshots() {
+  const desired = createMatrixSnapshot({
+    slots: [],
+    points: [{ target: targetA, state: { dBGain: '-6', mute: '0', phase: '1' } }],
+  });
+  const current = createMatrixSnapshot({
+    slots: [],
+    points: [{ target: targetA, state: { dBGain: '0', mute: '0', phase: '0' } }],
+  });
+  return { desired, current };
+}
 
 describe('Matrix snapshots', () => {
   test('creates explicit targeted snapshots with documented omissions', () => {
@@ -164,14 +162,7 @@ describe('Matrix snapshots', () => {
   });
 
   test('fails closed when selected restore points are absent from the desired snapshot', () => {
-    const desired = createMatrixSnapshot({
-      slots: [],
-      points: [{ target: targetA, state: { dBGain: '-6', mute: '0', phase: '1' } }],
-    });
-    const current = createMatrixSnapshot({
-      slots: [],
-      points: [{ target: targetA, state: { dBGain: '0', mute: '0', phase: '0' } }],
-    });
+    const { desired, current } = restoreSnapshots();
 
     expect(() => planSnapshotRestore({ desired, current, selectedPoints: [targetC] })).toThrow(
       /not present in the desired snapshot/
@@ -179,14 +170,7 @@ describe('Matrix snapshots', () => {
   });
 
   test('reports missing selected restore points when explicitly allowed', () => {
-    const desired = createMatrixSnapshot({
-      slots: [],
-      points: [{ target: targetA, state: { dBGain: '-6', mute: '0', phase: '1' } }],
-    });
-    const current = createMatrixSnapshot({
-      slots: [],
-      points: [{ target: targetA, state: { dBGain: '0', mute: '0', phase: '0' } }],
-    });
+    const { desired, current } = restoreSnapshots();
 
     const plan = planSnapshotRestore({ desired, current, selectedPoints: [targetA, targetC], allowMissingSelectedPoints: true });
 

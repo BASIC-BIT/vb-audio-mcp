@@ -1,30 +1,12 @@
 import { describe, expect, test, vi } from 'vitest';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { VbMatrixConfig } from '../../src/config/index.js';
+import { toolHandler } from '../fixtures/toolHandler.js';
 import type { PresetPatchState } from '../../src/core/commands.js';
 import type { VbMatrixClient } from '../../src/core/client.js';
 import { registerPresetPatchTools, writePresetPatch } from '../../src/tools/presetPatches.js';
 import { PresetPatchOperationSchema } from '../../src/tools/schemas.js';
+import { matrixConfig } from '../fixtures/matrix.js';
 
-interface ToolResult {
-  structuredContent?: Record<string, unknown>;
-}
-type ToolHandler = (args: Record<string, unknown>) => Promise<ToolResult>;
-
-const config: VbMatrixConfig = {
-  host: '127.0.0.1',
-  port: 6980,
-  streamName: 'Command1',
-  timeoutMs: 2000,
-  logLevel: 'error',
-  writes: {
-    allow: true,
-    allowAllSuids: true,
-    allowedSuids: [],
-    allowDestructive: true,
-  },
-  rawCommands: { disabled: false },
-};
+const config = matrixConfig();
 
 const before: PresetPatchState = {
   name: 'Cue A',
@@ -47,16 +29,7 @@ describe('preset patch tools', () => {
   });
 
   test('dry-runs grouped preset patch commands without sending writes', async () => {
-    const handlers = new Map<string, ToolHandler>();
-    const server = {
-      registerTool(name: string, _config: unknown, handler: ToolHandler): void {
-        handlers.set(name, handler);
-      },
-    } as unknown as McpServer;
-
-    registerPresetPatchTools(server);
-    const presetPatch = handlers.get('vbmatrix_preset_patch');
-    if (presetPatch === undefined) throw new Error('vbmatrix_preset_patch handler was not registered');
+    const presetPatch = toolHandler(registerPresetPatchTools, 'vbmatrix_preset_patch');
 
     const result = await presetPatch({ index: 1, operation: 'apply' });
 

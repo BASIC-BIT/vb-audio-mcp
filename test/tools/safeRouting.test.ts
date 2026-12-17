@@ -4,28 +4,11 @@ import type { PointState, PointTarget } from '../../src/core/commands.js';
 import type { VbMatrixClient } from '../../src/core/client.js';
 import { runSafeRouteWorkflow } from '../../src/tools/safeRouting.js';
 import { SafeRouteWorkflowSchema } from '../../src/tools/schemas.js';
+import { matrixConfig, matrixPoint } from '../fixtures/matrix.js';
 
-const target: PointTarget = {
-  inputSuid: 'VASIO8',
-  inputChannel: 1,
-  outputSuid: 'ASIO128',
-  outputChannel: 126,
-};
+const target = matrixPoint(1, 126);
 
-const config: VbMatrixConfig = {
-  host: '127.0.0.1',
-  port: 6980,
-  streamName: 'Command1',
-  timeoutMs: 2000,
-  logLevel: 'error',
-  writes: {
-    allow: true,
-    allowAllSuids: true,
-    allowedSuids: [],
-    allowDestructive: true,
-  },
-  rawCommands: { disabled: false },
-};
+const config = matrixConfig();
 
 function fakeClient(states: PointState[], overrides: Partial<VbMatrixConfig['writes']> = {}) {
   const queryPointState = vi.fn<(target: PointTarget) => Promise<PointState>>();

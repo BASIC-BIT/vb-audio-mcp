@@ -1,12 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { toolHandler } from '../fixtures/toolHandler.js';
 import { createMatrixSnapshot } from '../../src/core/snapshots.js';
 import { registerSnapshotTools, validateSnapshotCaptureRetrievable } from '../../src/tools/snapshots.js';
-
-interface ToolResult {
-  structuredContent?: Record<string, unknown>;
-}
-type ToolHandler = (args: Record<string, unknown>) => Promise<ToolResult>;
 
 describe('snapshot tool guardrails', () => {
   test('rejects small captures that omit both inline snapshot and artifact output', () => {
@@ -25,12 +20,6 @@ describe('snapshot tool guardrails', () => {
   });
 
   test('diff snapshots tool omits inline diff details by default', async () => {
-    const handlers = new Map<string, ToolHandler>();
-    const server = {
-      registerTool(name: string, _config: unknown, handler: ToolHandler): void {
-        handlers.set(name, handler);
-      },
-    } as unknown as McpServer;
     const before = createMatrixSnapshot({
       capturedAt: '2026-05-24T00:00:00.000Z',
       slots: [],
@@ -52,9 +41,7 @@ describe('snapshot tool guardrails', () => {
       ],
     });
 
-    registerSnapshotTools(server);
-    const diffSnapshots = handlers.get('vbmatrix_diff_snapshots');
-    if (diffSnapshots === undefined) throw new Error('vbmatrix_diff_snapshots handler was not registered');
+    const diffSnapshots = toolHandler(registerSnapshotTools, 'vbmatrix_diff_snapshots');
 
     const result = await diffSnapshots({ before: { snapshot: before }, after: { snapshot: after } });
 

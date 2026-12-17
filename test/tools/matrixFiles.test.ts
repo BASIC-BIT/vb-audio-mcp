@@ -6,23 +6,13 @@ import {
   runMatrixFileState,
   runPresetPatchFileOperation,
 } from '../../src/tools/matrixFiles.js';
+import { matrixConfig } from '../fixtures/matrix.js';
 
 const presetRoot = 'D:\\__vbmatrix_mcp_test_root__\\PresetPatch';
 const presetFile = `${presetRoot}\\Scene.xml`;
 
 const config: VbMatrixConfig = {
-  host: '127.0.0.1',
-  port: 6980,
-  streamName: 'Command1',
-  timeoutMs: 2000,
-  logLevel: 'error',
-  writes: {
-    allow: true,
-    allowAllSuids: true,
-    allowedSuids: [],
-    allowDestructive: true,
-  },
-  rawCommands: { disabled: false },
+  ...matrixConfig(),
   matrixFiles: {
     presetPatchRoots: [presetRoot],
     projectRoots: [],
