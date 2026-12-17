@@ -1,6 +1,20 @@
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { registerPointTools } from '../../src/tools/points.js';
+import { matrixConfig } from '../fixtures/matrix.js';
 import { toolHandler } from '../fixtures/toolHandler.js';
+
+const transport = vi.hoisted(() => ({
+  send: vi.fn(),
+  queryPointState: vi.fn(),
+}));
+
+vi.mock('../../src/core/client.js', () => ({
+  VbMatrixClient: class {
+    readonly config = matrixConfig();
+    readonly send = transport.send;
+    readonly queryPointState = transport.queryPointState;
+  },
+}));
 
 describe('point range tool', () => {
   const apply = toolHandler(registerPointTools, 'vbmatrix_apply_point_range');
@@ -11,16 +25,28 @@ describe('point range tool', () => {
     outputChannels: { start: 125, end: 126 },
   };
 
+  afterEach(() => {
+    try {
+      expect(transport.send).not.toHaveBeenCalled();
+      expect(transport.queryPointState).not.toHaveBeenCalled();
+    } finally {
+      vi.clearAllMocks();
+    }
+  });
+
   test.each([
-    { operation: 'gain', args: { gainDb: 0 }, suffix: 'dBGain=0;' },
-    { operation: 'mute', args: { muted: false }, suffix: 'Mute=0;' },
-    { operation: 'phase', args: { phaseReversed: false }, suffix: 'Phase=0;' },
-    { operation: 'remove', args: {}, suffix: 'Remove;' },
-  ])('previews $operation without applying it', async ({ operation, args, suffix }) => {
+    { label: 'gain', operation: 'gain', args: { gainDb: 0 }, suffix: 'dBGain=0;' },
+    { label: 'gain at -inf', operation: 'gain', args: { gainDb: '-inf' }, suffix: 'Remove;' },
+    { label: 'mute', operation: 'mute', args: { muted: false }, suffix: 'Mute=0;' },
+    { label: 'phase', operation: 'phase', args: { phaseReversed: false }, suffix: 'Phase=0;' },
+    { label: 'remove', operation: 'remove', args: {}, suffix: 'Remove;' },
+  ])('previews $label without applying it', async ({ operation, args, suffix }) => {
     const result = await apply({ ...target, operation, ...args });
     expect(result.structuredContent).toMatchObject({
       ok: true,
       dryRun: true,
+      operation,
+      affectedPoints: 4,
       command: 'Point(VASIO8.IN[1..2],ASIO128.OUT[125..126]).' + suffix,
       stateQuery: { supported: false },
     });
