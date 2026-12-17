@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import { buildServicePacket } from '../fixtures/servicePacket.js';
 
 class MockUdpSocket extends EventEmitter {
   readonly close = vi.fn();
@@ -40,15 +41,19 @@ async function loadWithMockSocket(socket: MockUdpSocket): Promise<VbanTextModule
   return import('../../src/core/vbanText.js') as Promise<VbanTextModule>;
 }
 
-function buildServicePacket(module: VbanTextModule, streamName: string, payload: string): Buffer {
-  const header = Buffer.alloc(module.VBAN_HEADER_SIZE);
-  Buffer.from('VBAN', 'ascii').copy(header, 0);
-  header[4] = module.VBAN_SERVICE_PROTOCOL;
-  header[5] = 0x80;
-  header[6] = 0x02;
-  Buffer.from(streamName, 'utf8').copy(header, 8);
-  header.writeUInt32LE(1, 24);
-  return Buffer.concat([header, Buffer.from(payload, 'utf8')]);
+async function startVersionQuery(port: number, timeoutMs: number) {
+  vi.useFakeTimers();
+  const socket = new MockUdpSocket();
+  const module = await loadWithMockSocket(socket);
+  const exchange = module.sendVbanTextCommandWithDiagnostics('Command.Version=?;', {
+    host: '127.0.0.1',
+    port,
+    streamName: 'Command1',
+    timeoutMs,
+    waitForResponse: true,
+  });
+  await Promise.resolve();
+  return { socket, module, exchange };
 }
 
 afterEach(() => {
@@ -58,17 +63,7 @@ afterEach(() => {
 
 describe('VBAN-TEXT UDP exchange diagnostics', () => {
   test('ignores malformed packets and wrong streams before accepting Matrix Request Reply service packets', async () => {
-    vi.useFakeTimers();
-    const socket = new MockUdpSocket();
-    const module = await loadWithMockSocket(socket);
-    const exchange = module.sendVbanTextCommandWithDiagnostics('Command.Version=?;', {
-      host: '127.0.0.1',
-      port: 6980,
-      streamName: 'Command1',
-      timeoutMs: 1000,
-      waitForResponse: true,
-    });
-    await Promise.resolve();
+    const { socket, module, exchange } = await startVersionQuery(6980, 1000);
 
     socket.emit('message', Buffer.from('noise'));
     socket.emit(
@@ -128,17 +123,7 @@ describe('VBAN-TEXT UDP exchange diagnostics', () => {
   });
 
   test('times out with wrong-stream diagnostics when only non-matching packets arrive', async () => {
-    vi.useFakeTimers();
-    const socket = new MockUdpSocket();
-    const module = await loadWithMockSocket(socket);
-    const exchange = module.sendVbanTextCommandWithDiagnostics('Command.Version=?;', {
-      host: '127.0.0.1',
-      port: 6980,
-      streamName: 'Command1',
-      timeoutMs: 50,
-      waitForResponse: true,
-    });
-    await Promise.resolve();
+    const { socket, module, exchange } = await startVersionQuery(6980, 50);
 
     socket.emit('message', buildServicePacket(module, 'Other Reply', 'Command.Version = "VB-Audio Matrix";'));
     const rejection = expect(exchange).rejects.toMatchObject({
@@ -161,17 +146,7 @@ describe('VBAN-TEXT UDP exchange diagnostics', () => {
   });
 
   test('times out as indeterminate when no packets are observed, matching wrong-port symptoms', async () => {
-    vi.useFakeTimers();
-    const socket = new MockUdpSocket();
-    const module = await loadWithMockSocket(socket);
-    const exchange = module.sendVbanTextCommandWithDiagnostics('Command.Version=?;', {
-      host: '127.0.0.1',
-      port: 6981,
-      streamName: 'Command1',
-      timeoutMs: 50,
-      waitForResponse: true,
-    });
-    await Promise.resolve();
+    const { socket, exchange } = await startVersionQuery(6981, 50);
 
     const rejection = expect(exchange).rejects.toMatchObject({
       name: 'VbanTextTimeoutError',

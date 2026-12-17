@@ -1,3 +1,4 @@
+import { buildServicePacket } from '../fixtures/servicePacket.js';
 import { describe, expect, test } from 'vitest';
 import {
   buildTimeoutDiagnostic,
@@ -13,16 +14,7 @@ import {
   type VbanTextExchangeDiagnostics,
 } from '../../src/core/vbanText.js';
 
-function buildServicePacket(streamName: string, payload: string): Buffer {
-  const header = Buffer.alloc(VBAN_HEADER_SIZE);
-  Buffer.from('VBAN', 'ascii').copy(header, 0);
-  header[4] = VBAN_SERVICE_PROTOCOL;
-  header[5] = 0x80;
-  header[6] = 0x02;
-  Buffer.from(streamName, 'utf8').copy(header, 8);
-  header.writeUInt32LE(1, 24);
-  return Buffer.concat([header, Buffer.from(payload, 'utf8')]);
-}
+const protocol = { VBAN_HEADER_SIZE, VBAN_SERVICE_PROTOCOL };
 
 describe('VBAN-TEXT packet builder', () => {
   test('builds a VBAN-TEXT header and payload', () => {
@@ -54,13 +46,13 @@ describe('VBAN-TEXT packet builder', () => {
   });
 
   test('extracts Matrix query replies from Request Reply service packets', () => {
-    const packet = buildServicePacket(VBAN_REQUEST_REPLY_STREAM, 'Command.Version = "VB-Audio Matrix";');
+    const packet = buildServicePacket(protocol, VBAN_REQUEST_REPLY_STREAM, 'Command.Version = "VB-Audio Matrix";');
 
     expect(extractVbanTextPayload(packet, 'Command1')).toBe('Command.Version = "VB-Audio Matrix";');
   });
 
   test('classifies accepted Matrix Request Reply service packets', () => {
-    const packet = buildServicePacket(VBAN_REQUEST_REPLY_STREAM, 'Command.Version = "VB-Audio Matrix";');
+    const packet = buildServicePacket(protocol, VBAN_REQUEST_REPLY_STREAM, 'Command.Version = "VB-Audio Matrix";');
 
     expect(classifyVbanTextPacket(packet, 'Command1')).toMatchObject({
       accepted: true,

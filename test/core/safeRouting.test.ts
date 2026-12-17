@@ -1,20 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import { createMatrixSnapshot } from '../../src/core/snapshots.js';
 import { planSafeRouteWorkflow, rollbackFromSnapshot } from '../../src/core/safeRouting.js';
+import { matrixPoint } from '../fixtures/matrix.js';
 
-const target = {
-  inputSuid: 'VASIO8',
-  inputChannel: 1,
-  outputSuid: 'ASIO128',
-  outputChannel: 126,
-};
+const target = matrixPoint(1, 126);
 
-const targetB = {
-  inputSuid: 'VASIO8',
-  inputChannel: 2,
-  outputSuid: 'ASIO128',
-  outputChannel: 127,
-};
+const targetB = matrixPoint(2, 127);
 
 describe('safe routing workflow planning', () => {
   test('plans explicit audition route gain, mute, and phase commands', () => {

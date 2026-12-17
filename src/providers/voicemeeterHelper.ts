@@ -125,6 +125,16 @@ export function voicemeeterOperationCommand(
   return bundledVoicemeeterHelperCommand(operation, payload, env);
 }
 
+function statusConfigurationFailure(configured: boolean, err: unknown, fallback: string): VoicemeeterStatus {
+  return {
+    ok: false,
+    availability: 'helper_failed',
+    running: false,
+    helper: { configured },
+    error: err instanceof Error ? err.message : fallback,
+  };
+}
+
 export async function getVoicemeeterStatus(
   command?: VoicemeeterHelperCommand,
   runHelper: RunVoicemeeterHelper = runVoicemeeterHelper,
@@ -145,32 +155,20 @@ export async function getVoicemeeterStatus(
     };
   }
 
-  let resolvedCommand = command;
-  if (!resolvedCommand) {
-    try {
-      resolvedCommand = voicemeeterHelperCommandFromEnv(env);
-    } catch (err) {
-      return {
-        ok: false,
-        availability: 'helper_failed',
-        running: false,
-        helper: { configured: envHelperConfigured },
-        error: err instanceof Error ? err.message : 'Voicemeeter helper environment is invalid.',
-      };
-    }
+  if (command) return runHelper(command);
+
+  let resolvedCommand: VoicemeeterHelperCommand | undefined;
+  try {
+    resolvedCommand = voicemeeterHelperCommandFromEnv(env);
+  } catch (err) {
+    return statusConfigurationFailure(envHelperConfigured, err, 'Voicemeeter helper environment is invalid.');
   }
 
   if (!resolvedCommand && platform === process.platform) {
     try {
       resolvedCommand = bundledVoicemeeterHelperCommand('status', {}, env);
     } catch (err) {
-      return {
-        ok: false,
-        availability: 'helper_failed',
-        running: false,
-        helper: { configured: envHelperConfigured },
-        error: err instanceof Error ? err.message : 'Voicemeeter bundled helper environment is invalid.',
-      };
+      return statusConfigurationFailure(envHelperConfigured, err, 'Voicemeeter bundled helper environment is invalid.');
     }
   }
 

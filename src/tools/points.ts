@@ -36,6 +36,22 @@ function rangeTargetFromArgs(args: unknown): PointRangeTarget {
   return PointRangeTargetSchema.parse(args);
 }
 
+function pointRangeCommand(target: PointRangeTarget, input: ReturnType<typeof ApplyPointRangeSchema.parse>): string {
+  switch (input.operation) {
+    case 'gain':
+      if (input.gainDb === undefined) throw new Error('gainDb is required when operation is gain');
+      return setPointRangeGainCommand(target, input.gainDb);
+    case 'mute':
+      if (input.muted === undefined) throw new Error('muted is required when operation is mute');
+      return setPointRangeMuteCommand(target, input.muted);
+    case 'phase':
+      if (input.phaseReversed === undefined) throw new Error('phaseReversed is required when operation is phase');
+      return setPointRangePhaseCommand(target, input.phaseReversed);
+    case 'remove':
+      return removePointRangeCommand(target);
+  }
+}
+
 function singlePointFromRange(target: PointRangeTarget): PointTarget | null {
   if (target.inputChannels.start !== target.inputChannels.end || target.outputChannels.start !== target.outputChannels.end) {
     return null;
@@ -114,19 +130,7 @@ export function registerPointTools(server: McpServer): void {
         const target = rangeTargetFromArgs(input);
         validatePointRangeTargetSyntax(target);
 
-        let command: string;
-        if (input.operation === 'gain') {
-          if (input.gainDb === undefined) throw new Error('gainDb is required when operation is gain');
-          command = setPointRangeGainCommand(target, input.gainDb);
-        } else if (input.operation === 'mute') {
-          if (input.muted === undefined) throw new Error('muted is required when operation is mute');
-          command = setPointRangeMuteCommand(target, input.muted);
-        } else if (input.operation === 'phase') {
-          if (input.phaseReversed === undefined) throw new Error('phaseReversed is required when operation is phase');
-          command = setPointRangePhaseCommand(target, input.phaseReversed);
-        } else {
-          command = removePointRangeCommand(target);
-        }
+        const command = pointRangeCommand(target, input);
 
         const client = new VbMatrixClient();
         const affectedPoints = pointRangeSize(target);

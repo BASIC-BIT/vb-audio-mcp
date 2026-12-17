@@ -51,13 +51,9 @@ import {
   validateSlotDeviceKind,
   zoneExpression,
 } from '../../src/core/commands.js';
+import { matrixPoint, matrixZone } from '../fixtures/matrix.js';
 
-const target = {
-  inputSuid: 'VASIO8',
-  inputChannel: 1,
-  outputSuid: 'ASIO128',
-  outputChannel: 126,
-};
+const target = matrixPoint(1, 126);
 
 const rangeTarget = {
   inputSuid: 'VASIO8',
@@ -66,16 +62,7 @@ const rangeTarget = {
   outputChannels: { start: 125, end: 126 },
 };
 
-const zoneTarget = {
-  startInputSuid: 'VASIO8',
-  startInputChannel: 1,
-  startOutputSuid: 'ASIO128',
-  startOutputChannel: 125,
-  endInputSuid: 'VASIO8',
-  endInputChannel: 2,
-  endOutputSuid: 'ASIO128',
-  endOutputChannel: 126,
-};
+const zoneTarget = matrixZone(125, 126);
 
 describe('VBMatrix command builders', () => {
   test('builds point expressions without comma spaces', () => {

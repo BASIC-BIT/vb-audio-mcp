@@ -1,3 +1,4 @@
+import { matrixZone } from '../fixtures/matrix.js';
 import { describe, expect, test } from 'vitest';
 import { loadConfig, loadVoicemeeterVbanTextConfig } from '../../src/config/index.js';
 import {
@@ -28,16 +29,7 @@ const channelTarget = {
   channel: 1,
 };
 
-const zoneTarget = {
-  startInputSuid: 'VASIO8',
-  startInputChannel: 1,
-  startOutputSuid: 'ASIO128',
-  startOutputChannel: 1,
-  endInputSuid: 'VASIO8',
-  endInputChannel: 2,
-  endOutputSuid: 'ASIO128',
-  endOutputChannel: 2,
-};
+const zoneTarget = matrixZone(1, 2);
 
 describe('safety gates', () => {
   test('rejects invalid safety env booleans before enabling write gates', () => {
